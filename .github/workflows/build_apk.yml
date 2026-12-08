@@ -16,8 +16,17 @@ permissions:
   contents: read
 
 jobs:
+  supply-chain-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/supply-chain-audit.py --root .
+
   build:
     name: Build & Test Android APK
+    needs: supply-chain-audit
     runs-on: ubuntu-24.04
     # Every build, main included, uses 'production' (SENTRY_DSN, NVD_API_KEY): it cannot read the signing
     # secrets, which only the publish job below gets, from the 'release' environment.
@@ -386,6 +395,7 @@ jobs:
   # Pull requests only: the advisory dependency scan runs next to the build instead of before the APK.
   dependency-check:
     name: Dependency scan (OWASP)
+    needs: supply-chain-audit
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     environment: production
